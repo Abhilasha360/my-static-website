@@ -1,18 +1,21 @@
 pipeline {
     agent any
 
+    environment {
+        DOCKERHUB_CREDENTIALS = credentials('dockerhub')
+    }
+
     stages {
-        stage('Clone Repository') {
+        stage('Checkout Code') {
             steps {
-                git branch: 'main',
-                    url: 'https://github.com/Abhilasha360/my-static-website.git'
+                git branch: 'main', url: 'https://github.com/Abhilasha360/my-static-website.git'
             }
         }
 
         stage('Build Docker Image') {
             steps {
                 script {
-                    dockerImage = docker.build("abhilasha360/my-static-website")
+                    bat "docker build -t ${DOCKERHUB_CREDENTIALS_USR}/my-static-website:latest ."
                 }
             }
         }
@@ -20,22 +23,19 @@ pipeline {
         stage('Login to Docker Hub') {
             steps {
                 script {
-                    sh 'echo $DOCKER_PASSWORD | docker login -u $DOCKER_USERNAME --password-stdin'
+                    bat """
+                    docker login -u ${DOCKERHUB_CREDENTIALS_USR} -p ${DOCKERHUB_CREDENTIALS_PSW}
+                    """
                 }
             }
         }
 
-        stage('Push Image to Docker Hub') {
+        stage('Push Docker Image') {
             steps {
                 script {
-                    dockerImage.push("latest")
+                    bat "docker push ${DOCKERHUB_CREDENTIALS_USR}/my-static-website:latest"
                 }
             }
         }
-    }
-
-    environment {
-        DOCKER_USERNAME = credentials('dockerhub')
-        DOCKER_PASSWORD = credentials('dockerhub')
     }
 }
